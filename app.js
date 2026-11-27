@@ -1,5 +1,5 @@
 // Адрес вашего развернутого воркера в Cloudflare
-const WORKER_URL = 'https://jolly-butterfly-2e4a.woork369.workers.dev';
+const WORKER_URL = 'https://jolly-butterfly-2e4a.wooork369.workers.dev/';
 
 (function initTheme() {
     const saved = localStorage.getItem('bf_theme') || 'dark';
