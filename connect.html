@@ -2,8 +2,9 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Подключить бота — BotForge</title>
-    <link rel="stylesheet" href="style.css?v=5">
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
     <aside class="app-nav" id="sidebar"></aside>
@@ -17,102 +18,95 @@
                 </div>
             </div>
 
-            <div style="display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 24px;">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start;">
                 <div class="card-panel">
                     <div class="form-group">
                         <label>HTTP API Токен от @BotFather *</label>
-                        <input type="text" class="form-control" id="bot-token" placeholder="123456789:ABCdefGHIjklMNOpqrsTUVwxyz" autocomplete="off">
+                        <input type="text" id="bot-token" class="form-control" placeholder="123456789:AAF...">
                     </div>
 
-                    <button class="btn btn-primary" id="connect-btn" onclick="connectRealBot()" style="width:100%;justify-content:center; margin-top: 10px;">
+                    <button class="btn btn-primary" id="connect-btn" style="width: 100%; justify-content: center;" onclick="connectBot()">
                         🚀 Подключить и запустить 24/7
                     </button>
 
-                    <div id="status-box" style="margin-top: 18px; padding: 14px; border-radius: 12px; display: none; font-size: 13px; line-height: 1.55;"></div>
+                    <div id="error-box" style="display: none; margin-top: 16px; padding: 14px; border-radius: 12px; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); color: var(--danger); font-size: 13px; line-height: 1.5;"></div>
                 </div>
 
                 <div class="card-panel">
-                    <h3 style="margin-bottom: 14px; font-size: 16px;">Как это работает:</h3>
-                    <ol style="padding-left: 18px; color: var(--text-muted); font-size: 13px; line-height: 1.8;">
+                    <h3 style="font-size: 16px; margin-bottom: 14px;">Как это работает:</h3>
+                    <ol style="padding-left: 18px; color: var(--text-muted); font-size: 13px; line-height: 1.7; display: flex; flex-direction: column; gap: 8px;">
                         <li>Вы вводите токен. Мы отправляем его на наш сервер (Cloudflare Worker).</li>
                         <li>Сервер проверяет токен через Telegram API.</li>
                         <li>Сервер автоматически устанавливает вебхук (Webhook) на себя и сохраняет ваш сценарий в облачную базу.</li>
                         <li>Бот начинает отвечать на сообщения. Вам больше не нужно держать компьютер включенным.</li>
                     </ol>
-                    <div style="margin-top:16px;padding:12px;background:var(--bg-dark);border-radius:10px;font-size:12px;color:var(--text-muted);">
-                        <b style="color:var(--tg-blue);">Статус сервера:</b><br>
-                        Шлюз: <code>Cloudflare Workers</code><br>
-                        База данных: <code>KV Storage</code>
+
+                    <div style="margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); font-size: 12px; color: var(--text-muted);">
+                        <div style="font-weight: 700; color: var(--text-main); margin-bottom: 4px;">Статус сервера:</div>
+                        <div>Шлюз: Cloudflare Workers</div>
+                        <div>База данных: Cloud Cache / KV</div>
                     </div>
                 </div>
             </div>
         </div>
     </main>
 
-    <script src="app.js?v=5"></script>
+    <script src="common.js"></script>
     <script>
         renderSidebar('connect');
 
-        async function connectRealBot() {
+        async function connectBot() {
             const token = document.getElementById('bot-token').value.trim();
-            const box = document.getElementById('status-box');
+            const errBox = document.getElementById('error-box');
             const btn = document.getElementById('connect-btn');
 
-            if (!token) return alert('Введите токен бота!');
-            if (!/^\d{5,}:[A-Za-z0-9_-]{25,}$/.test(token)) {
-                if (!confirm('Токен не похож на валидный. Всё равно продолжить?')) return;
+            errBox.style.display = 'none';
+            if (!token) {
+                toast('Введите токен бота', 'warn');
+                return;
             }
 
+            const origText = btn.innerHTML;
+            btn.innerHTML = '⏳ Подключение...';
             btn.disabled = true;
-            box.style.display = 'block';
-            box.style.background = 'rgba(42, 171, 238, 0.1)';
-            box.style.color = 'var(--tg-blue)';
-            box.innerHTML = '⏳ Отправка токена на сервер Cloudflare...';
 
             try {
-                // Берем дефолтный сценарий для нового бота
                 const flow = getDefaultFlow();
+                const baseUrl = WORKER_URL.replace(/\/$/, '');
 
-                // Отправляем POST-запрос на наш воркер
-                const response = await fetch(`${WORKER_URL}/api/connect`, {
+                const response = await fetch(`${baseUrl}/api/connect`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ token: token, flow: flow })
+                    body: JSON.stringify({ token, flow })
                 });
 
                 const data = await response.json();
-
                 if (!response.ok || !data.ok) {
-                    throw new Error(data.error || 'Ошибка сервера');
+                    throw new Error(data.error || 'Ошибка ответа сервера');
                 }
 
-                const tgBot = data.bot;
                 const bots = getBots();
-                const idx = bots.findIndex(b => String(b.id) === String(tgBot.id));
-                
-                const botObj = {
-                    id: tgBot.id, 
-                    token: token, 
-                    firstName: tgBot.first_name,
-                    username: tgBot.username,
-                    flow: idx !== -1 ? bots[idx].flow : flow
+                const newBot = {
+                    id: data.bot.id,
+                    firstName: data.bot.first_name,
+                    username: data.bot.username,
+                    token: token,
+                    flow: flow
                 };
-                
-                if (idx !== -1) bots[idx] = botObj; else bots.unshift(botObj);
-                saveBots(bots);
-                localStorage.setItem('bf_active_bot_id', tgBot.id);
 
-                box.style.background = 'rgba(16, 185, 129, 0.15)';
-                box.style.color = 'var(--success)';
-                box.innerHTML = `✅ <b>Успешно подключено!</b> Бот: ${escapeHtml(tgBot.first_name)} (@${escapeHtml(tgBot.username)})<br>` +
-                    `Вебхук установлен. Бот работает 24/7 в облаке.<br>Открываем конструктор...`;
+                const filtered = bots.filter(b => String(b.id) !== String(newBot.id));
+                filtered.push(newBot);
+                saveBots(filtered);
+                localStorage.setItem('bf_active_bot_id', newBot.id);
 
-                setTimeout(() => { location.href = 'builder.html'; }, 1500);
+                toast('✅ Бот успешно подключен!', 'success');
+                setTimeout(() => { location.href = 'builder.html'; }, 700);
 
             } catch (err) {
-                box.style.background = 'rgba(239, 68, 68, 0.15)';
-                box.style.color = 'var(--danger)';
-                box.innerHTML = `❌ <b>Ошибка:</b> ${escapeHtml(err.message)}<br><br><i>Убедитесь, что воркер задеплоен и KV база привязана.</i>`;
+                errBox.style.display = 'block';
+                errBox.innerHTML = `<strong>❌ Ошибка:</strong> ${escapeHtml(err.message)}`;
+            } finally {
+                btn.innerHTML = origText;
                 btn.disabled = false;
             }
         }
