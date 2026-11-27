@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Подключить бота — BotForge</title>
+    <link rel="stylesheet" href="style.css?v=5">
+</head>
+<body>
+    <aside class="app-nav" id="sidebar"></aside>
+
+    <main class="main-wrapper">
+        <div class="page-container">
+            <div class="page-header">
+                <div>
+                    <h1>Подключение Telegram-бота</h1>
+                    <p>Мгновенный запуск на серверах Cloudflare (работает 24/7)</p>
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 24px;">
+                <div class="card-panel">
+                    <div class="form-group">
+                        <label>HTTP API Токен от @BotFather *</label>
+                        <input type="text" class="form-control" id="bot-token" placeholder="123456789:ABCdefGHIjklMNOpqrsTUVwxyz" autocomplete="off">
+                    </div>
+
+                    <button class="btn btn-primary" id="connect-btn" onclick="connectRealBot()" style="width:100%;justify-content:center; margin-top: 10px;">
+                        🚀 Подключить и запустить 24/7
+                    </button>
+
+                    <div id="status-box" style="margin-top: 18px; padding: 14px; border-radius: 12px; display: none; font-size: 13px; line-height: 1.55;"></div>
+                </div>
+
+                <div class="card-panel">
+                    <h3 style="margin-bottom: 14px; font-size: 16px;">Как это работает:</h3>
+                    <ol style="padding-left: 18px; color: var(--text-muted); font-size: 13px; line-height: 1.8;">
+                        <li>Вы вводите токен. Мы отправляем его на наш сервер (Cloudflare Worker).</li>
+                        <li>Сервер проверяет токен через Telegram API.</li>
+                        <li>Сервер автоматически устанавливает вебхук (Webhook) на себя и сохраняет ваш сценарий в облачную базу.</li>
+                        <li>Бот начинает отвечать на сообщения. Вам больше не нужно держать компьютер включенным.</li>
+                    </ol>
+                    <div style="margin-top:16px;padding:12px;background:var(--bg-dark);border-radius:10px;font-size:12px;color:var(--text-muted);">
+                        <b style="color:var(--tg-blue);">Статус сервера:</b><br>
+                        Шлюз: <code>Cloudflare Workers</code><br>
+                        База данных: <code>KV Storage</code>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="app.js?v=5"></script>
+    <script>
+        renderSidebar('connect');
+
+        async function connectRealBot() {
+            const token = document.getElementById('bot-token').value.trim();
+            const box = document.getElementById('status-box');
+            const btn = document.getElementById('connect-btn');
+
+            if (!token) return alert('Введите токен бота!');
+            if (!/^\d{5,}:[A-Za-z0-9_-]{25,}$/.test(token)) {
+                if (!confirm('Токен не похож на валидный. Всё равно продолжить?')) return;
+            }
+
+            btn.disabled = true;
+            box.style.display = 'block';
+            box.style.background = 'rgba(42, 171, 238, 0.1)';
+            box.style.color = 'var(--tg-blue)';
+            box.innerHTML = '⏳ Отправка токена на сервер Cloudflare...';
+
+            try {
+                // Берем дефолтный сценарий для нового бота
+                const flow = getDefaultFlow();
+
+                // Отправляем POST-запрос на наш воркер
+                const response = await fetch(`${WORKER_URL}/api/connect`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ token: token, flow: flow })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok || !data.ok) {
+                    throw new Error(data.error || 'Ошибка сервера');
+                }
+
+                const tgBot = data.bot;
+                const bots = getBots();
+                const idx = bots.findIndex(b => String(b.id) === String(tgBot.id));
+                
+                const botObj = {
+                    id: tgBot.id, 
+                    token: token, 
+                    firstName: tgBot.first_name,
+                    username: tgBot.username,
+                    flow: idx !== -1 ? bots[idx].flow : flow
+                };
+                
+                if (idx !== -1) bots[idx] = botObj; else bots.unshift(botObj);
+                saveBots(bots);
+                localStorage.setItem('bf_active_bot_id', tgBot.id);
+
+                box.style.background = 'rgba(16, 185, 129, 0.15)';
+                box.style.color = 'var(--success)';
+                box.innerHTML = `✅ <b>Успешно подключено!</b> Бот: ${escapeHtml(tgBot.first_name)} (@${escapeHtml(tgBot.username)})<br>` +
+                    `Вебхук установлен. Бот работает 24/7 в облаке.<br>Открываем конструктор...`;
+
+                setTimeout(() => { location.href = 'builder.html'; }, 1500);
+
+            } catch (err) {
+                box.style.background = 'rgba(239, 68, 68, 0.15)';
+                box.style.color = 'var(--danger)';
+                box.innerHTML = `❌ <b>Ошибка:</b> ${escapeHtml(err.message)}<br><br><i>Убедитесь, что воркер задеплоен и KV база привязана.</i>`;
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>
