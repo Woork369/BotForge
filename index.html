@@ -1,82 +1,73 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Мои боты — BotForge</title>
-    <link rel="stylesheet" href="style.css?v=5">
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <aside class="app-nav" id="sidebar"></aside>
-
-    <main class="main-wrapper">
-        <div class="page-container">
-            <div class="page-header">
-                <div>
-                    <h1>Мои Telegram-боты</h1>
-                    <p>Список ботов, работающих 24/7 на серверах Cloudflare</p>
-                </div>
-                <a href="connect.html" class="btn btn-primary">+ Подключить нового бота</a>
-            </div>
-
-            <div class="bots-grid" id="bots-grid"></div>
+    <aside class="sidebar" id="sidebar"></aside>
+    <main class="main">
+        <div class="page-header">
+            <div class="page-title">Ваши боты</div>
+            <div class="page-subtitle">Управляйте сценариями и следите за статусом</div>
         </div>
+        <div class="bots-grid" id="bots-list"></div>
     </main>
+    <div id="toast-container"></div>
 
-    <script src="app.js?v=5"></script>
+    <script src="app.js"></script>
     <script>
         renderSidebar('bots');
+        const bots = getBots();
+        const list = document.getElementById('bots-list');
 
-        function renderList() {
-            const bots = getBots();
-            const grid = document.getElementById('bots-grid');
-
-            if (!bots.length) {
-                grid.innerHTML = `
-                    <div class="card-panel" style="grid-column: 1 / -1; text-align: center; padding: 50px;">
-                        <div style="font-size: 40px; margin-bottom: 12px;">🤖</div>
-                        <h3>У вас пока нет подключенных ботов</h3>
-                        <p style="color: var(--text-muted); margin: 8px 0 20px;">Получите токен у @BotFather и подключите первого бота</p>
-                        <a href="connect.html" class="btn btn-primary">🔌 Подключить бота сейчас</a>
-                    </div>`;
-                return;
-            }
-
-            grid.innerHTML = bots.map(bot => {
-                const count = (bot.flow && Array.isArray(bot.flow.nodes)) ? bot.flow.nodes.length : 0;
-                return `
-                    <div class="bot-card">
-                        <div style="display: flex; justify-content: space-between; align-items: center;">
-                            <div>
-                                <div style="font-weight: 800; font-size: 17px;">${escapeHtml(bot.firstName)}</div>
-                                <a href="https://t.me/${encodeURIComponent(bot.username)}" target="_blank" rel="noopener"
-                                   style="color: var(--tg-blue); font-size: 13px; text-decoration: none;">@${escapeHtml(bot.username)} ↗</a>
-                            </div>
-                            <span class="status-pill" style="background: rgba(16, 185, 129, 0.15); color: var(--success);">24/7 Online</span>
+        if (bots.length === 0) {
+            list.innerHTML = `
+                <div style="grid-column: 1/-1; text-align: center; padding: 60px; background: var(--surface); border-radius: var(--radius);">
+                    <div style="font-size: 50px; margin-bottom: 20px;">🤖</div>
+                    <h3 style="margin-bottom: 10px;">Нет ботов</h3>
+                    <p style="color: var(--text-muted); margin-bottom: 20px;">Подключите первого бота, чтобы начать</p>
+                    <a href="connect.html" class="btn btn-primary">Создать бота</a>
+                </div>`;
+        } else {
+            list.innerHTML = bots.map(bot => `
+                <div class="bot-card">
+                    <div class="bot-header">
+                        <div>
+                            <div class="bot-name">${escapeHtml(bot.name)}</div>
+                            <div class="bot-username">@${escapeHtml(bot.username)}</div>
                         </div>
-                        <div style="font-size: 12px; color: var(--text-muted); background: var(--bg-dark); padding: 10px; border-radius: 10px;">
-                            ID бота: <b>${bot.id}</b><br>
-                            Блоков в сценарии: <b>${count}</b>
-                        </div>
-                        <div style="display: flex; gap: 10px;">
-                            <button class="btn btn-primary" style="flex: 1; justify-content: center;" onclick="openBuilder('${bot.id}')">🎨 Открыть</button>
-                            <button class="btn btn-danger" onclick="removeBot('${bot.id}')">🗑</button>
-                        </div>
-                    </div>`;
-            }).join('');
+                        <div class="bot-status">Работает</div>
+                    </div>
+                    <div class="bot-actions">
+                        <button class="btn btn-primary" onclick="editBot('${bot.id}')">Настроить</button>
+                        <button class="btn btn-danger" onclick="deleteBot('${bot.id}')">Удалить</button>
+                    </div>
+                </div>
+            `).join('');
         }
 
-        function openBuilder(botId) {
-            localStorage.setItem('bf_active_bot_id', botId);
+        function editBot(id) {
+            localStorage.setItem('bf_active_bot', id);
             location.href = 'builder.html';
         }
 
-        function removeBot(botId) {
-            if (!confirm('Удалить бота из кабинета? (Он перестанет работать)')) return;
-            saveBots(getBots().filter(b => String(b.id) !== String(botId)));
-            renderList();
-        }
+        async function deleteBot(id) {
+            if (!confirm('Удалить бота? Он перестанет отвечать в Telegram.')) return;
+            const bot = bots.find(b => b.id === id);
+            
+            toast('⏳ Удаление...', 'info');
+            try {
+                await fetch(`${WORKER_URL}/api/delete`, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ token: bot.token })
+                });
+            } catch (e) { console.error(e); }
 
-        renderList();
+            saveBots(bots.filter(b => b.id !== id));
+            location.reload();
+        }
     </script>
 </body>
 </html>
