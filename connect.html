@@ -1,61 +1,81 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Подключить бота — BotForge</title>
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Подключить бота — BotForge</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <aside class="sidebar" id="sidebar"></aside>
-    <main class="main">
-        <div class="page-header">
-            <div class="page-title">Новый бот</div>
-            <div class="page-subtitle">Вставьте токен от @BotFather, чтобы запустить бота</div>
-        </div>
-        <div style="max-width: 600px; background: var(--surface); padding: 32px; border-radius: var(--radius);">
-            <div class="input-group">
-                <label>HTTP API Токен</label>
-                <input type="password" id="token-input" class="input-field" placeholder="123456789:ABC...">
-            </div>
-            <button class="btn btn-primary" style="width: 100%;" onclick="connectBot()" id="connect-btn">🚀 Запустить 24/7</button>
-        </div>
-    </main>
-    <div id="toast-container"></div>
-
-    <script src="app.js"></script>
-    <script>
-        renderSidebar('connect');
-
-        async function connectBot() {
-            const token = document.getElementById('token-input').value.trim();
-            const btn = document.getElementById('connect-btn');
-            if (!token) return toast('Введите токен', 'error');
-
-            btn.innerText = 'Подключение...'; btn.disabled = true;
-            const defaultFlow = { nodes: [{ id: 'start', type: 'start', title: 'Старт', text: 'Привет! Я на связи 24/7.', buttons: [], x: 100, y: 100 }], connections: [] };
-
-            try {
-                const res = await fetch(`${WORKER_URL}/api/connect`, {
-                    method: 'POST', headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ token, flow: defaultFlow })
-                });
-                const data = await res.json();
-                if (!data.ok) throw new Error(data.error);
-
-                const bots = getBots();
-                const idx = bots.findIndex(b => b.id === String(data.bot.id));
-                const newBot = { id: String(data.bot.id), token, name: data.bot.first_name, username: data.bot.username, flow: defaultFlow };
-                
-                if (idx !== -1) bots[idx] = newBot; else bots.unshift(newBot);
-                saveBots(bots);
-                
-                toast('✅ Бот запущен!', 'success');
-                setTimeout(() => location.href = 'index.html', 1000);
-            } catch (err) {
-                toast(`❌ Ошибка: ${err.message}`, 'error');
-                btn.innerText = '🚀 Запустить 24/7'; btn.disabled = false;
-            }
-        }
-    </script>
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main">
+    <div class="page-header">
+      <div class="page-title">Новый бот</div>
+      <div class="page-subtitle">Вставьте токен от @BotFather, чтобы запустить бота</div>
+    </div>
+    <div style="max-width: 600px; background: var(--surface); padding: 32px; border-radius: var(--radius);">
+      <div class="input-group">
+        <label>HTTP API Токен</label>
+        <!-- Изменено на type="text" и отключено автозаполнение/менеджер паролей -->
+        <input 
+          type="text" 
+          id="token-input" 
+          class="input-field" 
+          placeholder="123456789:ABC..."
+          autocomplete="off"
+          autocorrect="off"
+          autocapitalize="off"
+          spellcheck="false"
+          data-lpignore="true"
+          data-form-type="other"
+          style="-webkit-text-security: disc;"
+        >
+      </div>
+      <button class="btn btn-primary" style="width: 100%;" onclick="connectBot()" id="connect-btn">🚀 Запустить 24/7</button>
+    </div>
+  </main>
+  <div id="toast-container"></div>
+  <script src="app.js"></script>
+  <script>
+    renderSidebar('connect');
+    async function connectBot() {
+      const token = document.getElementById('token-input').value.trim();
+      const btn = document.getElementById('connect-btn');
+      if (!token) return toast('Введите токен', 'error');
+      btn.innerText = 'Подключение...';
+      btn.disabled = true;
+      const defaultFlow = {
+        nodes: [{ id: 'start', type: 'start', title: 'Старт', text: 'Привет! Я на связи 24/7.', buttons: [], x: 100, y: 100 }],
+        connections: []
+      };
+      try {
+        const res = await fetch(`${WORKER_URL}/api/connect`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token, flow: defaultFlow })
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error);
+        const bots = getBots();
+        const idx = bots.findIndex(b => b.id === String(data.bot.id));
+        const newBot = {
+          id: String(data.bot.id),
+          token,
+          name: data.bot.first_name,
+          username: data.bot.username,
+          flow: defaultFlow
+        };
+        if (idx !== -1) bots[idx] = newBot;
+        else bots.unshift(newBot);
+        saveBots(bots);
+        toast('✅ Бот запущен!', 'success');
+        setTimeout(() => location.href = 'index.html', 1000);
+      } catch (err) {
+        toast(`❌ Ошибка: ${err.message}`, 'error');
+        btn.innerText = '🚀 Запустить 24/7';
+        btn.disabled = false;
+      }
+    }
+  </script>
 </body>
 </html>
