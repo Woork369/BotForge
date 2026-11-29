@@ -1,4 +1,3 @@
-// app.js
 const WORKER_URL = 'https://jolly-butterfly-2e4a.wooork369.workers.dev';
 
 // Тема
@@ -15,7 +14,6 @@ function toggleTheme() {
     localStorage.setItem('bf_theme', next);
 }
 
-// Утилиты
 function escapeHtml(str) {
     return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 }
@@ -31,30 +29,6 @@ function toast(msg, type = 'info') {
     setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 3000);
 }
 
-// ===== Боты — привязаны к текущему пользователю =====
-function _botsKey() {
-    const u = (typeof getCurrentUser === 'function') ? getCurrentUser() : null;
-    return u ? `bf_bots_${u.id}` : 'bf_bots_anonymous';
-}
-
-function getBots() {
-    try { return JSON.parse(localStorage.getItem(_botsKey()) || '[]'); } catch { return []; }
-}
-function saveBots(bots) { localStorage.setItem(_botsKey(), JSON.stringify(bots)); }
-
-function getActiveBot() {
-    const u = (typeof getCurrentUser === 'function') ? getCurrentUser() : null;
-    if (!u) return null;
-    const id = localStorage.getItem(`bf_active_bot_${u.id}`);
-    return getBots().find(b => b.id === id);
-}
-
-function setActiveBot(id) {
-    const u = (typeof getCurrentUser === 'function') ? getCurrentUser() : null;
-    if (u) localStorage.setItem(`bf_active_bot_${u.id}`, id);
-}
-
-// ===== Сайдбар с меню пользователя =====
 function renderSidebar(activePage) {
     const sidebar = document.getElementById('sidebar');
     if (!sidebar) return;
@@ -62,11 +36,7 @@ function renderSidebar(activePage) {
     const user = (typeof getCurrentUser === 'function') ? getCurrentUser() : null;
     const userBlock = user ? `
         <div class="user-menu">
-            <div class="user-avatar">${
-                user.photo_url
-                    ? `<img src="${escapeHtml(user.photo_url)}" alt="">`
-                    : escapeHtml((user.first_name || user.username || 'U').charAt(0).toUpperCase())
-            }</div>
+            <div class="user-avatar">${escapeHtml((user.first_name || user.username || 'U').charAt(0).toUpperCase())}</div>
             <div class="user-info">
                 <div class="user-name">${escapeHtml(user.first_name || user.username || 'Пользователь')}</div>
                 <div class="user-username">${user.username ? '@' + escapeHtml(user.username) : ''}</div>

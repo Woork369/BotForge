@@ -3,51 +3,54 @@
 <head>
     <meta charset="UTF-8">
     <title>Тарифы — BotForge</title>
-    <link rel="stylesheet" href="style.css?v=6">
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <aside class="app-nav" id="sidebar"></aside>
-    <main class="main-wrapper">
-        <div class="page-container">
-            <div class="page-header">
-                <div>
-                    <h1>Тарифы</h1>
-                    <p>Выберите подходящий план</p>
-                </div>
+    <aside class="sidebar" id="sidebar"></aside>
+    <main class="main">
+        <div class="page-header">
+            <div class="page-title">Тарифы</div>
+            <div class="page-subtitle">Выберите подходящий план</div>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px;">
+            <div class="bot-card">
+                <h3>Start Free</h3>
+                <div style="font-size: 36px; font-weight: 800; margin: 12px 0;">0 ₽</div>
+                <ul style="list-style: none; color: var(--text-muted); line-height: 2;">
+                    <li>✅ 1 бот</li><li>✅ Базовый конструктор</li><li>✅ Публичные прокси</li>
+                </ul>
+                <button class="btn" style="width: 100%;" onclick="alert('Вы уже на этом тарифе')">Текущий</button>
             </div>
-            <div class="pricing-grid">
-                <div class="price-card">
-                    <h3>Start Free</h3>
-                    <div class="price-amount">0 ₽</div>
-                    <ul class="feature-list">
-                        <li>✅ 1 бот</li><li>✅ Базовый конструктор</li><li>✅ Публичные прокси</li>
-                    </ul>
-                    <button class="btn" onclick="alert('Вы уже на этом тарифе')">Текущий</button>
-                </div>
-                <div class="price-card popular">
-                    <h3>Pro ✨</h3>
-                    <div class="price-amount">990 ₽/мес</div>
-                    <ul class="feature-list">
-                        <li>✅ 10 ботов</li><li>✅ Свой прокси</li><li>✅ Приоритетный шлюз</li><li>✅ Статистика</li>
-                    </ul>
-                    <button class="btn btn-primary" onclick="alert('Оплата временно недоступна')">Купить</button>
-                </div>
-                <div class="price-card">
-                    <h3>Business</h3>
-                    <div class="price-amount">2990 ₽/мес</div>
-                    <ul class="feature-list">
-                        <li>✅ Безлимит ботов</li><li>✅ White-label</li><li>✅ SLA 99.9%</li>
-                    </ul>
-                    <button class="btn" onclick="alert('Свяжитесь с нами')">Связаться</button>
-                </div>
+            <div class="bot-card">
+                <h3>Pro ✨</h3>
+                <div style="font-size: 36px; font-weight: 800; margin: 12px 0;">990 ₽/мес</div>
+                <ul style="list-style: none; color: var(--text-muted); line-height: 2;">
+                    <li>✅ 10 ботов</li><li>✅ Свой прокси</li><li>✅ Статистика</li>
+                </ul>
+                <button class="btn btn-primary" style="width: 100%;" onclick="alert('Оплата временно недоступна')">Купить</button>
+            </div>
+            <div class="bot-card">
+                <h3>Business</h3>
+                <div style="font-size: 36px; font-weight: 800; margin: 12px 0;">2990 ₽/мес</div>
+                <ul style="list-style: none; color: var(--text-muted); line-height: 2;">
+                    <li>✅ Безлимит ботов</li><li>✅ White-label</li><li>✅ SLA 99.9%</li>
+                </ul>
+                <button class="btn" style="width: 100%;" onclick="alert('Свяжитесь с нами')">Связаться</button>
             </div>
         </div>
     </main>
-    <script src="app.js?v=6"></script>
-    <script src="auth.js?v=6"></script>
+    <div id="toast-container"></div>
+    <script src="app.js"></script>
+    <script src="auth.js"></script>
+    <script src="api.js"></script>
     <script>
-        if (!requireAuth()) throw new Error('redirect');
-        renderSidebar('pricing');
+        (async function () {
+            if (!requireAuth()) return;
+            renderSidebar('pricing');
+            const me = await api('/api/me');
+            if (!me.ok) return;
+            saveUser(me.user);
+        })();
     </script>
 </body>
 </html>

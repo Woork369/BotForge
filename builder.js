@@ -1,19 +1,36 @@
 if (!requireAuth()) throw new Error('redirect');
 renderSidebar('builder');
-const bot = getActiveBot();
-if (!bot) location.href = 'connect.html';
 
-document.getElementById('bot-name').innerText = `Редактирование: ${bot.name}`;
-let nodes = bot.flow.nodes || [];
-let connections = bot.flow.connections || [];
+let bot = null;
+let nodes = [];
+let connections = [];
 let selectedId = null;
 let isDragging = false;
 let dragNode = null;
 let offset = { x: 0, y: 0 };
 let connectingFrom = null;
 
+(async function () {
+    const me = await api('/api/me');
+    if (!me.ok) return;
+    saveUser(me.user);
+
+    const activeId = localStorage.getItem('bf_active_bot');
+    const list = await api('/api/bots');
+    if (!activeId || !list.ok) return location.href = 'connect.html';
+
+    bot = list.bots.find(b => b.id === activeId);
+    if (!bot) return location.href = 'connect.html';
+
+    document.getElementById('bot-name').innerText = `Редактирование: ${bot.name}`;
+    nodes = bot.flow?.nodes || [];
+    connections = bot.flow?.connections || [];
+    renderCanvas();
+})();
+
 function renderCanvas() {
     const canvas = document.getElementById('canvas');
+    if (!canvas) return;
     Array.from(canvas.children).forEach(c => { if (c.id !== 'svg-lines') c.remove(); });
 
     nodes.forEach(node => {
@@ -59,17 +76,19 @@ function renderCanvas() {
 }
 
 function drawLines() {
-    const svg = document.getElementById('svg-lines'); svg.innerHTML = '';
-    const cRect = document.getElementById('canvas').getBoundingClientRect();
+    const svg = document.getElementById('svg-lines'); if (!svg) return;
+    svg.innerHTML = '';
+    const canvasEl = document.getElementById('canvas');
+    const cRect = canvasEl.getBoundingClientRect();
     connections.forEach(c => {
         const f = document.querySelector(`#node-${c.from} .port.out`);
         const t = document.querySelector(`#node-${c.to} .port.in`);
         if (!f || !t) return;
         const r1 = f.getBoundingClientRect(), r2 = t.getBoundingClientRect();
-        const x1 = r1.left + 8 - cRect.left + document.getElementById('canvas').scrollLeft;
-        const y1 = r1.top + 8 - cRect.top + document.getElementById('canvas').scrollTop;
-        const x2 = r2.left + 8 - cRect.left + document.getElementById('canvas').scrollLeft;
-        const y2 = r2.top + 8 - cRect.top + document.getElementById('canvas').scrollTop;
+        const x1 = r1.left + 8 - cRect.left + canvasEl.scrollLeft;
+        const y1 = r1.top + 8 - cRect.top + canvasEl.scrollTop;
+        const x2 = r2.left + 8 - cRect.left + canvasEl.scrollLeft;
+        const y2 = r2.top + 8 - cRect.top + canvasEl.scrollTop;
         const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
         const dx = Math.max(40, Math.abs(x2-x1)*0.5);
         path.setAttribute('d', `M ${x1} ${y1} C ${x1+dx} ${y1}, ${x2-dx} ${y2}, ${x2} ${y2}`);
@@ -80,9 +99,10 @@ function drawLines() {
 
 const move = (cx, cy) => {
     if (!isDragging || !dragNode) return;
-    const rect = document.getElementById('canvas').getBoundingClientRect();
-    dragNode.x = Math.max(0, cx - rect.left - offset.x + document.getElementById('canvas').scrollLeft);
-    dragNode.y = Math.max(0, cy - rect.top - offset.y + document.getElementById('canvas').scrollTop);
+    const canvasEl = document.getElementById('canvas');
+    const rect = canvasEl.getBoundingClientRect();
+    dragNode.x = Math.max(0, cx - rect.left - offset.x + canvasEl.scrollLeft);
+    dragNode.y = Math.max(0, cy - rect.top - offset.y + canvasEl.scrollTop);
     const el = document.getElementById(`node-${dragNode.id}`);
     if (el) { el.style.left = dragNode.x + 'px'; el.style.top = dragNode.y + 'px'; }
     drawLines();
@@ -90,8 +110,8 @@ const move = (cx, cy) => {
 
 document.addEventListener('mousemove', e => move(e.clientX, e.clientY));
 document.addEventListener('touchmove', e => { if(isDragging) { move(e.touches[0].clientX, e.touches[0].clientY); if(e.cancelable) e.preventDefault(); } }, {passive: false});
-document.addEventListener('mouseup', () => { if(isDragging) { isDragging = false; saveFlow(); } });
-document.addEventListener('touchend', () => { if(isDragging) { isDragging = false; saveFlow(); } });
+document.addEventListener('mouseup', () => { if(isDragging) { isDragging = false; } });
+document.addEventListener('touchend', () => { if(isDragging) { isDragging = false; } });
 
 function renderInspector() {
     const node = nodes.find(n => n.id === selectedId);
@@ -115,33 +135,36 @@ function updateNode() {
         el.querySelector('.node-body div').innerText = node.text;
         el.querySelector('.node-btns').innerHTML = node.buttons.map(b=>`<span class="mini-btn">${escapeHtml(b)}</span>`).join('');
     }
-    saveFlow();
 }
 
 function addNode() {
     const id = 'node_' + Date.now();
     nodes.push({ id, type: 'message', title: 'Новый шаг', text: 'Текст', buttons: [], x: 100, y: 100 });
-    renderCanvas(); saveFlow();
+    renderCanvas();
 }
-function delNode(id, e) { e.stopPropagation(); nodes = nodes.filter(n=>n.id!==id); connections = connections.filter(c=>c.from!==id&&c.to!==id); renderCanvas(); saveFlow(); }
+
+function delNode(id, e) {
+    e.stopPropagation();
+    nodes = nodes.filter(n=>n.id!==id);
+    connections = connections.filter(c=>c.from!==id&&c.to!==id);
+    renderCanvas();
+}
 
 function saveFlow() {
+    if (!bot) return;
     bot.flow = { nodes, connections };
-    const bots = getBots().map(b => b.id === bot.id ? bot : b);
-    saveBots(bots);
 }
 
 async function syncToCloud() {
+    if (!bot) return toast('Бот не загружен', 'error');
+    saveFlow();
     toast('⏳ Сохранение...');
     try {
-        const res = await fetch(`${WORKER_URL}/api/connect`, {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ token: bot.token, flow: bot.flow })
+        const r = await api(`/api/bots/${bot.id}`, {
+            method: 'PUT',
+            body: JSON.stringify({ flow: bot.flow }),
         });
-        const data = await res.json();
-        if(!data.ok) throw new Error(data.error);
-        toast('✅ Бот обновлен в облаке!', 'success');
-    } catch (err) { toast(`❌ Ошибка: ${err.message}`, 'error'); }
+        if (!r.ok) throw new Error(r.error || 'Ошибка');
+        toast('✅ Бот обновлён в облаке!', 'success');
+    } catch (e) { toast('❌ ' + e.message, 'error'); }
 }
-
-renderCanvas();

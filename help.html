@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Инструкция — BotForge</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <aside class="sidebar" id="sidebar"></aside>
+    <main class="main">
+        <div class="page-header">
+            <div class="page-title">Инструкция</div>
+            <div class="page-subtitle">Как подключить и настроить бота</div>
+        </div>
+        <div style="max-width: 720px; background: var(--surface); padding: 32px; border-radius: var(--radius); line-height: 1.7;">
+            <h3 style="margin-bottom: 12px;">1. Получите токен</h3>
+            <p style="color: var(--text-muted); margin-bottom: 24px;">
+                Откройте <a href="https://t.me/BotFather" target="_blank" style="color: var(--primary);">@BotFather</a>,
+                отправьте <code>/newbot</code>, придумайте имя и юзернейм. Скопируйте токен вида <code>123456:ABC...</code>.
+            </p>
+
+            <h3 style="margin-bottom: 12px;">2. Подключите бота</h3>
+            <p style="color: var(--text-muted); margin-bottom: 24px;">
+                Перейдите на страницу <a href="connect.html" style="color: var(--primary);">«Подключить»</a>
+                и вставьте токен. Бот запустится на сервере 24/7.
+            </p>
+
+            <h3 style="margin-bottom: 12px;">3. Настройте сценарий</h3>
+            <p style="color: var(--text-muted); margin-bottom: 24px;">
+                В <a href="builder.html" style="color: var(--primary);">конструкторе</a> добавляйте блоки, соединяйте их
+                портами (кружки по бокам), заполняйте текст и кнопки. Нажмите «Сохранить в облако» —
+                бот сразу начнёт отвечать по сценарию.
+            </p>
+
+            <h3 style="margin-bottom: 12px;">4. Проверка</h3>
+            <p style="color: var(--text-muted);">
+                Откройте своего бота в Telegram, нажмите <code>/start</code>. Если он ответил —
+                всё работает. Изменения в конструкторе подхватываются мгновенно.
+            </p>
+        </div>
+    </main>
+    <div id="toast-container"></div>
+    <script src="app.js"></script>
+    <script src="auth.js"></script>
+    <script src="api.js"></script>
+    <script>
+        (async function () {
+            if (!requireAuth()) return;
+            renderSidebar('help');
+            const me = await api('/api/me');
+            if (!me.ok) return;
+            saveUser(me.user);
+        })();
+    </script>
+</body>
+</html>

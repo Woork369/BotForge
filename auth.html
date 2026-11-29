@@ -10,49 +10,31 @@
   <div class="auth-container">
     <div class="auth-card">
       <div class="logo auth-logo"><div class="logo-icon">⚡</div>BotForge</div>
-      <h1>Добро пожаловать</h1>
-      <p class="auth-subtitle">Войдите, чтобы управлять своими ботами</p>
+      <h1>Вход в BotForge</h1>
+      <p class="auth-subtitle">Через официального бота — безопасно и без пароля</p>
 
-      <!-- ============================================================ -->
-      <!-- ВХОД ЧЕРЕЗ TELEGRAM                                          -->
-      <!-- Виджет подгружается скриптом ниже                            -->
-      <!-- Скрипт: https://telegram.org/js/telegram-widget.js?22        -->
-      <!-- Документация: https://core.telegram.org/widgets/login        -->
-      <!-- ============================================================ -->
-      <div class="auth-method-main">
-        <h3>Вход через Telegram</h3>
-        <p>Быстро и безопасно</p>
-        <div id="tg-login-container"></div>
-        <p id="tg-hint" style="font-size: 12px; color: var(--text-muted); margin-top: 12px; display: none;">
-          ⚠️ Telegram-виджет не загрузился. Используйте вход по юзернейму ниже.
-        </p>
-      </div>
-
-      <div class="auth-divider"><span>или</span></div>
-
-      <!-- Ручной вход -->
-      <div class="auth-method-alt">
-        <h3>Войти по юзернейму</h3>
-        <div class="input-group">
-          <label for="manual-username">Ваш Telegram юзернейм</label>
-          <input type="text" id="manual-username" class="input-field"
-                 placeholder="@username" autocomplete="off">
-        </div>
-        <button class="btn btn-primary" style="width: 100%;" onclick="manualLogin()">
-          Продолжить →
+      <div class="auth-method-main" id="login-block">
+        <h3>Шаг 1 — открой бота</h3>
+        <p>В нём нажми <b>Start</b> — это подтвердит вход</p>
+        <button class="btn btn-primary" style="width: 100%;" id="start-btn" onclick="startLogin()">
+          🔐 Войти через Telegram
         </button>
       </div>
 
-      <!-- Ссылки внизу -->
-      <div style="margin-top: 24px; text-align: center; font-size: 13px; color: var(--text-muted);">
-        <a href="https://core.telegram.org/widgets/login" target="_blank" rel="noopener"
-           style="color: var(--primary); text-decoration: none;">
-          📖 Документация Telegram Login Widget
+      <div id="waiting-block" style="display: none; text-align: center; padding: 24px;">
+        <div style="font-size: 40px; margin-bottom: 12px;">⏳</div>
+        <h3 style="margin-bottom: 8px;">Ожидаем подтверждение…</h3>
+        <p style="color: var(--text-muted); font-size: 13px;">
+          Открой Telegram, нажми <b>Start</b> в боте.<br>
+          Окно закроется автоматически.
+        </p>
+        <a id="open-link" href="#" target="_blank" class="btn" style="margin-top: 16px; background: var(--surface-hover); color: var(--text);">
+          Открыть Telegram вручную
         </a>
-        <span style="margin: 0 8px;">·</span>
-        <a href="#" onclick="toggleTheme(); return false;" style="color: var(--primary); text-decoration: none;">
-          🌓 Сменить тему
-        </a>
+      </div>
+
+      <div style="margin-top: 24px; text-align: center; font-size: 12px; color: var(--text-muted);">
+        <a href="#" onclick="toggleTheme(); return false;" style="color: var(--primary);">🌓 Сменить тему</a>
       </div>
     </div>
   </div>
@@ -60,51 +42,52 @@
   <div id="toast-container"></div>
   <script src="app.js"></script>
   <script src="auth.js"></script>
+  <script src="api.js"></script>
   <script>
-    // ===== ЗАМЕНИТЕ на юзернейм вашего бота (без @) =====
-    const TG_BOT_USERNAME = 'your_bot_username';
-
-    // Загружаем Telegram Login Widget
-    // Официальный скрипт: https://telegram.org/js/telegram-widget.js?22
-    // Документация: https://core.telegram.org/widgets/login
-    (function loadTGWidget() {
-      const container = document.getElementById('tg-login-container');
-      const s = document.createElement('script');
-      s.async = true;
-      s.src = 'https://telegram.org/js/telegram-widget.js?22';
-      s.setAttribute('data-telegram-login', TG_BOT_USERNAME);
-      s.setAttribute('data-size', 'large');
-      s.setAttribute('data-radius', '8');
-      s.setAttribute('data-onauth', 'onTelegramAuth(user)');
-      s.setAttribute('data-request-access', 'write');
-      s.onerror = () => {
-        document.getElementById('tg-hint').style.display = 'block';
-      };
-      container.appendChild(s);
-
-      setTimeout(() => {
-        if (container.children.length === 0) {
-          document.getElementById('tg-hint').style.display = 'block';
-        }
-      }, 3000);
+    (async function () {
+      if (!Session.token) return;
+      try {
+        const me = await api('/api/me');
+        if (me.ok) { saveUser(me.user); location.href = 'index.html'; }
+      } catch {}
     })();
 
-    // Ручной вход
-    function manualLogin() {
-      const raw = document.getElementById('manual-username').value.trim().replace(/^@/, '');
-      if (!raw) return toast('Введите юзернейм', 'error');
-      if (!/^[a-zA-Z0-9_]{4,32}$/.test(raw)) {
-        return toast('Некорректный юзернейм (4–32 символа: a-z, 0-9, _)', 'error');
+    let pollTimer = null;
+
+    async function startLogin() {
+      const btn = document.getElementById('start-btn');
+      btn.disabled = true; btn.innerText = 'Готовим ссылку…';
+      try {
+        const r = await fetch(`${WORKER_URL}/api/auth/start`, { method: 'POST' }).then(x => x.json());
+        if (!r.ok) throw new Error(r.error || 'Ошибка');
+
+        document.getElementById('login-block').style.display = 'none';
+        document.getElementById('waiting-block').style.display = 'block';
+        document.getElementById('open-link').href = r.deep_link;
+        window.open(r.deep_link, '_blank');
+
+        let attempts = 0;
+        pollTimer = setInterval(async () => {
+          attempts++;
+          if (attempts > 150) {
+            clearInterval(pollTimer);
+            toast('Время ожидания истекло. Попробуйте снова.', 'error');
+            location.reload();
+          }
+          try {
+            const p = await fetch(`${WORKER_URL}/api/auth/poll?code=${r.code}`).then(x => x.json());
+            if (p.ok && p.status === 'confirmed') {
+              clearInterval(pollTimer);
+              Session.token = p.token;
+              saveUser({ ...p.user, method: 'telegram' });
+              location.href = 'index.html';
+            }
+          } catch (e) {}
+        }, 2000);
+      } catch (e) {
+        toast('Ошибка: ' + e.message, 'error');
+        btn.disabled = false; btn.innerText = '🔐 Войти через Telegram';
       }
-      saveUser({
-        id: 'manual_' + raw.toLowerCase(),
-        username: raw,
-        first_name: raw,
-        method: 'manual',
-        auth_date: Math.floor(Date.now() / 1000)
-      });
-      toast('✅ Вход выполнен', 'success');
-      setTimeout(() => location.href = 'index.html', 500);
     }
   </script>
 </body>

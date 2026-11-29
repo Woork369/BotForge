@@ -18,13 +18,20 @@
 
     <script src="app.js"></script>
     <script src="auth.js"></script>
+    <script src="api.js"></script>
     <script>
-        if (!requireAuth()) throw new Error('redirect');
+    (async function () {
+        if (!requireAuth()) return;
         renderSidebar('bots');
-        const bots = getBots();
+
+        const me = await api('/api/me');
+        if (!me.ok) return;
+        saveUser(me.user);
+
+        const { ok, bots } = await api('/api/bots');
         const list = document.getElementById('bots-list');
 
-        if (bots.length === 0) {
+        if (!ok || !bots.length) {
             list.innerHTML = `
                 <div style="grid-column: 1/-1; text-align: center; padding: 60px; background: var(--surface); border-radius: var(--radius);">
                     <div style="font-size: 50px; margin-bottom: 20px;">🤖</div>
@@ -50,26 +57,19 @@
             `).join('');
         }
 
-        function editBot(id) {
-            setActiveBot(id);
+        window.editBot = (id) => {
+            localStorage.setItem('bf_active_bot', id);
             location.href = 'builder.html';
-        }
+        };
 
-        async function deleteBot(id) {
+        window.deleteBot = async (id) => {
             if (!confirm('Удалить бота? Он перестанет отвечать в Telegram.')) return;
-            const bot = bots.find(b => b.id === id);
-
             toast('⏳ Удаление...', 'info');
-            try {
-                await fetch(`${WORKER_URL}/api/delete`, {
-                    method: 'POST', headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ token: bot.token })
-                });
-            } catch (e) { console.error(e); }
-
-            saveBots(bots.filter(b => b.id !== id));
-            location.reload();
-        }
+            const r = await api(`/api/bots/${id}`, { method: 'DELETE' });
+            if (r.ok) { toast('✅ Удалён', 'success'); setTimeout(() => location.reload(), 500); }
+            else toast('❌ ' + (r.error || 'Ошибка'), 'error');
+        };
+    })();
     </script>
 </body>
 </html>
