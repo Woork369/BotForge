@@ -44,6 +44,10 @@
         </div>
     </main>
     <script src="app.js?v=6"></script>
-    <script>renderSidebar('pricing');</script>
+    <script src="auth.js?v=6"></script>
+    <script>
+        if (!requireAuth()) throw new Error('redirect');
+        renderSidebar('pricing');
+    </script>
 </body>
 </html>

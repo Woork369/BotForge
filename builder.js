@@ -1,3 +1,4 @@
+if (!requireAuth()) throw new Error('redirect');
 renderSidebar('builder');
 const bot = getActiveBot();
 if (!bot) location.href = 'connect.html';
@@ -46,7 +47,7 @@ function renderCanvas() {
 
         el.querySelector('.port.out').onmousedown = e => { e.stopPropagation(); connectingFrom = node.id; };
         el.querySelector('.port.out').ontouchstart = e => { e.stopPropagation(); connectingFrom = node.id; };
-        
+
         const inP = el.querySelector('.port.in');
         if (inP) {
             const finish = e => { e.stopPropagation(); if (connectingFrom && connectingFrom !== node.id) { connections.push({ from: connectingFrom, to: node.id }); saveFlow(); drawLines(); } connectingFrom = null; };

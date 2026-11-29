@@ -18,11 +18,11 @@
         <!-- Разбиваем слово span-ом, чтобы Chrome не триггерился на слово "Токен" -->
         <label for="bot-api-key">HTTP API То<span></span>кен</label>
         <div style="display: flex; gap: 8px;">
-          <input 
-            type="text" 
-            id="bot-api-key" 
+          <input
+            type="text"
+            id="bot-api-key"
             name="bot_api_key_field"
-            class="input-field" 
+            class="input-field"
             placeholder="123456789:ABC..."
             autocomplete="off"
             autocorrect="off"
@@ -38,10 +38,11 @@
   </main>
   <div id="toast-container"></div>
   <script src="app.js"></script>
+  <script src="auth.js"></script>
   <script>
+    if (!requireAuth()) throw new Error('redirect');
     renderSidebar('connect');
 
-    // Удобная вставка из буфера в одно нажатие
     async function pasteFromClipboard() {
       try {
         const text = await navigator.clipboard.readText();
