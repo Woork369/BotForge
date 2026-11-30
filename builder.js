@@ -18,14 +18,14 @@ let panStart = { x: 0, y: 0, scrollLeft: 0, scrollTop: 0 };
 let connectingFrom = null; // { nodeId, portIndex }
 
 const BLOCK_TYPES = {
-    start:     { label: '🚀 Старт',       color: '#10b981', hasIn: false, defaultTitle: 'Старт', text: '👋 Привет, {{first_name}}!\nВыберите действие:' },
-    message:   { label: '💬 Сообщение',   color: '#3b82f6', hasIn: true,  defaultTitle: 'Сообщение', text: 'Текст сообщения (поддерживается <b>HTML</b>)' },
-    input:     { label: '⌨️ Ввод текста', color: '#8b5cf6', hasIn: true,  defaultTitle: 'Ввод ответа', text: 'Напишите ваш ответ:', varName: 'answer' },
-    variable:  { label: '📦 Переменная',  color: '#06b6d4', hasIn: true,  defaultTitle: 'Переменная', text: '10', varName: 'balance', varOp: 'add' },
-    condition: { label: '🔀 Условие',     color: '#f59e0b', hasIn: true,  defaultTitle: 'Проверка', text: '{{balance}}', condOp: 'gte', condValue: '10' },
-    stars:     { label: '⭐ Оплата Stars', color: '#eab308', hasIn: true,  defaultTitle: 'Доступ к курсу', text: 'Оплата доступа через Telegram Stars', starsAmount: 50 },
-    delay:     { label: '⏳ Задержка',    color: '#64748b', hasIn: true,  defaultTitle: 'Пауза', text: '2' },
-    action:    { label: '⚡ Действие',    color: '#ec4899', hasIn: true,  defaultTitle: 'Уведомление админу', text: '🔔 Новая заявка от {{first_name}} ({{username}}): {{answer}}', actionType: 'notify_owner' }
+    start:     { label: '🚀 Старт',        desc: 'Начало сценария по /start', color: '#10b981', hasIn: false, defaultTitle: 'Старт', text: '👋 Привет, {{first_name}}!\nВыберите действие:' },
+    message:   { label: '💬 Сообщение',    desc: 'Текст, HTML и кнопки-переходы', color: '#6366f1', hasIn: true,  defaultTitle: 'Сообщение', text: 'Текст сообщения' },
+    input:     { label: '⌨️ Ввод текста',  desc: 'Ждёт ответ и пишет в переменную', color: '#8b5cf6', hasIn: true,  defaultTitle: 'Ввод ответа', text: 'Напишите ваш ответ:', varName: 'answer' },
+    variable:  { label: '📦 Переменная',   desc: 'Задать или изменить значение', color: '#06b6d4', hasIn: true,  defaultTitle: 'Переменная', text: '10', varName: 'balance', varOp: 'add' },
+    condition: { label: '🔀 Условие',      desc: 'Ветвление «Да» или «Нет»', color: '#f59e0b', hasIn: true,  defaultTitle: 'Проверка', text: '{{balance}}', condOp: 'gte', condValue: '10' },
+    stars:     { label: '⭐ Оплата Stars', desc: 'Приём оплаты в звёздах (XTR)', color: '#eab308', hasIn: true,  defaultTitle: 'Оплата доступа', text: 'Оплата доступа через Telegram Stars', starsAmount: 50 },
+    delay:     { label: '⏳ Задержка',     desc: 'Пауза перед следующим шагом', color: '#64748b', hasIn: true,  defaultTitle: 'Пауза', text: '2' },
+    action:    { label: '⚡ Действие',     desc: 'Уведомление админу или сброс', color: '#ec4899', hasIn: true,  defaultTitle: 'Заявка админу', text: '🔔 Новая заявка от {{first_name}} ({{username}}): {{answer}}', actionType: 'notify_owner' }
 };
 
 (async function () {
@@ -58,45 +58,239 @@ function injectMobileStyles() {
     const style = document.createElement('style');
     style.id = 'bf-mobile-styles';
     style.textContent = `
-        #canvas { touch-action: none; user-select: none; -webkit-user-select: none; position: relative; overflow: auto; }
-        .node { min-width: 210px; max-width: 260px; touch-action: none; border-radius: 12px; }
-        .node-header { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-weight: 600; }
-        .node-badge { font-size: 11px; padding: 2px 6px; border-radius: 6px; background: rgba(255,255,255,0.15); white-space: nowrap; }
-        .port { width: 18px; height: 18px; border-radius: 50%; cursor: pointer; transition: transform 0.15s, box-shadow 0.15s; z-index: 5; }
-        .port:hover, .port.connecting { transform: scale(1.3); box-shadow: 0 0 0 4px rgba(234, 179, 8, 0.5); background: #eab308 !important; }
-        .node-btn-row { display: flex; align-items: center; justify-content: space-between; background: rgba(255,255,255,0.06); padding: 4px 8px; border-radius: 6px; margin-top: 4px; font-size: 12px; }
-        .port-btn { position: static !important; transform: none !important; width: 14px; height: 14px; margin-left: 8px; flex-shrink: 0; }
-        .block-palette { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; background: rgba(0,0,0,0.2); border-radius: 10px; margin-bottom: 10px; }
-        .palette-btn { padding: 6px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.15); background: rgba(255,255,255,0.05); color: inherit; font-size: 13px; cursor: pointer; }
-        .palette-btn:active { transform: scale(0.96); }
-        .connect-hint { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: #eab308; color: #000; padding: 8px 16px; border-radius: 20px; font-weight: 600; font-size: 13px; z-index: 999; display: none; box-shadow: 0 4px 15px rgba(0,0,0,0.3); text-align: center; }
+        #canvas {
+            position: relative !important;
+            width: 100% !important;
+            height: calc(100vh - 150px) !important;
+            min-height: 460px !important;
+            overflow: auto !important;
+            touch-action: none !important;
+            user-select: none;
+            -webkit-user-select: none;
+            background-color: #f8fafc;
+            background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+            background-size: 20px 20px;
+            border-radius: 14px;
+            border: 1px solid #e2e8f0;
+        }
+        .node {
+            position: absolute;
+            min-width: 210px;
+            max-width: 250px;
+            background: #ffffff;
+            color: #1e293b;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+            touch-action: none;
+            z-index: 2;
+        }
+        .node.active {
+            border-color: #6366f1;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25);
+            z-index: 3;
+        }
+        .node-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 10px;
+            font-weight: 600;
+            font-size: 13px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .node-badge {
+            font-size: 10px;
+            padding: 2px 6px;
+            border-radius: 6px;
+            background: #f1f5f9;
+            color: #475569;
+            white-space: nowrap;
+        }
+        .node-body { padding: 8px 10px; }
+        .port {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #6366f1;
+            border: 2px solid #ffffff;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+            cursor: pointer;
+            transition: transform 0.15s;
+            z-index: 5;
+        }
+        .port.in {
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #10b981;
+        }
+        .port:hover, .port.connecting {
+            transform: scale(1.3);
+            background: #f59e0b !important;
+            box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.35);
+        }
+        .port.in:hover { transform: translateX(-50%) scale(1.3); }
+        .node-btn-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            padding: 5px 8px;
+            border-radius: 8px;
+            margin-top: 5px;
+            font-size: 12px;
+            color: #334155;
+        }
+        .port-btn {
+            position: static !important;
+            transform: none !important;
+            width: 16px;
+            height: 16px;
+            margin-left: 8px;
+            flex-shrink: 0;
+        }
+
+        .bf-modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.45);
+            backdrop-filter: blur(2px);
+            z-index: 1000;
+            display: none;
+            align-items: flex-end;
+            justify-content: center;
+        }
+        .bf-modal-backdrop.open { display: flex; }
+        .bf-modal-sheet {
+            background: #ffffff;
+            color: #1e293b;
+            width: 100%;
+            max-width: 480px;
+            border-radius: 20px 20px 0 0;
+            padding: 16px 16px 24px;
+            box-shadow: 0 -10px 30px rgba(0,0,0,0.15);
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        @media (min-width: 769px) {
+            .bf-modal-backdrop { align-items: center; }
+            .bf-modal-sheet { border-radius: 16px; }
+        }
+        .bf-modal-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            font-weight: 700;
+            font-size: 16px;
+        }
+        .bf-block-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 8px;
+        }
+        .bf-block-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            background: #f8fafc;
+            cursor: pointer;
+            text-align: left;
+            transition: background 0.15s, border-color 0.15s;
+        }
+        .bf-block-card:active, .bf-block-card:hover {
+            background: #eef2ff;
+            border-color: #6366f1;
+        }
+
+        .connect-hint {
+            position: fixed;
+            top: 16px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #f59e0b;
+            color: #000;
+            padding: 10px 16px;
+            border-radius: 24px;
+            font-weight: 600;
+            font-size: 13px;
+            z-index: 1100;
+            display: none;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.25);
+            text-align: center;
+            width: max-content;
+            max-width: 90vw;
+        }
+
         @media (max-width: 768px) {
-            #inspector { position: fixed; bottom: 0; left: 0; right: 0; width: 100% !important; max-height: 75vh; overflow-y: auto; z-index: 100; border-radius: 18px 18px 0 0; transform: translateY(100%); transition: transform 0.25s ease; box-shadow: 0 -8px 30px rgba(0,0,0,0.4); }
-            #inspector.active { transform: translateY(0); }
+            #canvas { height: calc(100vh - 195px) !important; min-height: 380px !important; }
+            #inspector {
+                position: fixed !important;
+                bottom: 0 !important;
+                left: 0 !important;
+                right: 0 !important;
+                width: 100% !important;
+                max-height: 78vh !important;
+                overflow-y: auto !important;
+                z-index: 950 !important;
+                background: #ffffff !important;
+                border-radius: 20px 20px 0 0 !important;
+                transform: translateY(100%);
+                transition: transform 0.25s ease;
+                box-shadow: 0 -8px 30px rgba(0,0,0,0.25) !important;
+                padding-bottom: 70px !important;
+            }
+            #inspector.active { transform: translateY(0) !important; }
             .port { width: 22px; height: 22px; }
+            .port-btn { width: 20px; height: 20px; }
         }
     `;
     document.head.appendChild(style);
 }
 
 function enhanceUI() {
-    const canvas = document.getElementById('canvas');
-    if (canvas && !document.getElementById('block-palette')) {
-        const palette = document.createElement('div');
-        palette.id = 'block-palette';
-        palette.className = 'block-palette';
-        palette.innerHTML = Object.entries(BLOCK_TYPES)
+    if (!document.getElementById('bf-add-modal')) {
+        const modal = document.createElement('div');
+        modal.id = 'bf-add-modal';
+        modal.className = 'bf-modal-backdrop';
+        modal.onclick = (e) => { if (e.target === modal) closeAddModal(); };
+
+        const cardsHtml = Object.entries(BLOCK_TYPES)
             .filter(([type]) => type !== 'start')
-            .map(([type, cfg]) => `<button type="button" class="palette-btn" onclick="addNode('${type}')">${cfg.label}</button>`)
-            .join('');
-        canvas.parentNode.insertBefore(palette, canvas);
+            .map(([type, cfg]) => `
+                <button type="button" class="bf-block-card" onclick="selectBlockToAdd('${type}')">
+                    <div>
+                        <div style="font-weight:600; font-size:14px; color:#0f172a;">${cfg.label}</div>
+                        <div style="font-size:12px; color:#64748b; margin-top:2px;">${cfg.desc}</div>
+                    </div>
+                    <span style="color:#6366f1; font-weight:700; font-size:18px;">+</span>
+                </button>
+            `).join('');
+
+        modal.innerHTML = `
+            <div class="bf-modal-sheet">
+                <div class="bf-modal-head">
+                    <span>Выберите тип блока</span>
+                    <button type="button" onclick="closeAddModal()" style="border:none; background:#f1f5f9; border-radius:8px; padding:4px 10px; cursor:pointer; font-size:14px;">✕</button>
+                </div>
+                <div class="bf-block-grid">${cardsHtml}</div>
+            </div>
+        `;
+        document.body.appendChild(modal);
     }
 
     if (!document.getElementById('connect-hint')) {
         const hint = document.createElement('div');
         hint.id = 'connect-hint';
         hint.className = 'connect-hint';
-        hint.innerHTML = '🔗 Нажмите на входной кружок нужного блока (нажмите сюда для отмены)';
+        hint.innerHTML = '🔗 Нажмите на зелёный кружок сверху нужного блока (нажмите сюда для отмены)';
         hint.onclick = () => cancelConnecting();
         document.body.appendChild(hint);
     }
@@ -107,11 +301,11 @@ function enhanceUI() {
         extra.id = 'extra-inspector-fields';
         extra.innerHTML = `
             <div id="field-var-wrap" style="margin-top:10px; display:none;">
-                <label style="font-size:12px; opacity:0.8;">Имя переменной (латиницей)</label>
+                <label style="font-size:12px; color:#475569;">Имя переменной (латиницей)</label>
                 <input id="edit-varname" type="text" placeholder="например: balance или name" oninput="updateNode()" style="width:100%; margin-top:4px;">
             </div>
             <div id="field-varop-wrap" style="margin-top:10px; display:none;">
-                <label style="font-size:12px; opacity:0.8;">Операция с переменной</label>
+                <label style="font-size:12px; color:#475569;">Операция с переменной</label>
                 <select id="edit-varop" onchange="updateNode()" style="width:100%; margin-top:4px;">
                     <option value="set">Задать значение (=)</option>
                     <option value="add">Прибавить число (+)</option>
@@ -119,7 +313,7 @@ function enhanceUI() {
                 </select>
             </div>
             <div id="field-cond-wrap" style="margin-top:10px; display:none;">
-                <label style="font-size:12px; opacity:0.8;">Тип проверки</label>
+                <label style="font-size:12px; color:#475569;">Тип проверки</label>
                 <select id="edit-condop" onchange="updateNode()" style="width:100%; margin-top:4px;">
                     <option value="eq">Равно (=)</option>
                     <option value="contains">Содержит текст</option>
@@ -127,30 +321,75 @@ function enhanceUI() {
                     <option value="gte">Больше или равно (&gt;=)</option>
                     <option value="lt">Меньше (&lt;)</option>
                 </select>
-                <label style="font-size:12px; opacity:0.8; display:block; margin-top:8px;">Значение для сравнения</label>
+                <label style="font-size:12px; color:#475569; display:block; margin-top:8px;">Значение для сравнения</label>
                 <input id="edit-condval" type="text" placeholder="например: 10 или Да" oninput="updateNode()" style="width:100%; margin-top:4px;">
             </div>
             <div id="field-stars-wrap" style="margin-top:10px; display:none;">
-                <label style="font-size:12px; opacity:0.8;">Цена в Telegram Stars (⭐ XTR)</label>
+                <label style="font-size:12px; color:#475569;">Цена в Telegram Stars (⭐ XTR)</label>
                 <input id="edit-stars" type="number" min="1" placeholder="50" oninput="updateNode()" style="width:100%; margin-top:4px;">
             </div>
             <div id="field-action-wrap" style="margin-top:10px; display:none;">
-                <label style="font-size:12px; opacity:0.8;">Тип действия</label>
+                <label style="font-size:12px; color:#475569;">Тип действия</label>
                 <select id="edit-actiontype" onchange="updateNode()" style="width:100%; margin-top:4px;">
                     <option value="notify_owner">Отправить сообщение владельцу бота</option>
                     <option value="clear_vars">Очистить все переменные пользователя</option>
                 </select>
             </div>
             <div id="field-url-wrap" style="margin-top:10px; display:none;">
-                <label style="font-size:12px; opacity:0.8;">Кнопка-ссылка (Текст | https://...)</label>
+                <label style="font-size:12px; color:#475569;">Кнопка-ссылка (Текст | https://...)</label>
                 <input id="edit-urlbtn" type="text" placeholder="🌐 Открыть сайт | https://example.com" oninput="updateNode()" style="width:100%; margin-top:4px;">
             </div>
-            <div style="margin-top:10px; font-size:11px; opacity:0.75; line-height:1.4;">
-                Доступные переменные: <code>{{first_name}}</code>, <code>{{username}}</code>, <code>{{user_id}}</code>, <code>{{last_input}}</code> или <code>{{ваша_переменная}}</code>
+            <div style="margin-top:12px; padding:8px; background:#f8fafc; border-radius:8px; font-size:11px; color:#64748b; line-height:1.4;">
+                Переменные: <code>{{first_name}}</code>, <code>{{username}}</code>, <code>{{user_id}}</code>, <code>{{last_input}}</code> или <code>{{имя_переменной}}</code>
             </div>
         `;
         fields.appendChild(extra);
     }
+}
+
+function openAddModal() {
+    const modal = document.getElementById('bf-add-modal');
+    if (modal) modal.classList.add('open');
+}
+
+function closeAddModal() {
+    const modal = document.getElementById('bf-add-modal');
+    if (modal) modal.classList.remove('open');
+}
+
+function addNode(type) {
+    if (!type || typeof type !== 'string') {
+        openAddModal();
+        return;
+    }
+    selectBlockToAdd(type);
+}
+
+function selectBlockToAdd(type = 'message') {
+    closeAddModal();
+    const cfg = BLOCK_TYPES[type] || BLOCK_TYPES.message;
+    const canvasEl = document.getElementById('canvas');
+    const id = 'node_' + Date.now();
+    nodes.push({
+        id,
+        type,
+        title: cfg.defaultTitle,
+        text: cfg.text,
+        buttons: [],
+        varName: cfg.varName || '',
+        varOp: cfg.varOp || 'set',
+        condOp: cfg.condOp || 'eq',
+        condValue: cfg.condValue || '',
+        starsAmount: cfg.starsAmount || 50,
+        actionType: cfg.actionType || 'notify_owner',
+        urlButton: '',
+        x: (canvasEl?.scrollLeft || 0) + 40,
+        y: (canvasEl?.scrollTop || 0) + 60
+    });
+    selectedId = id;
+    renderCanvas();
+    renderInspector();
+    if (window.innerWidth <= 768) document.getElementById('inspector').classList.add('active');
 }
 
 function setupCanvasPan() {
@@ -231,7 +470,7 @@ function renderCanvas() {
         el.style.top = node.y + 'px';
         el.style.borderTop = `4px solid ${cfg.color}`;
 
-        const del = node.type !== 'start' ? `<span class="node-del" onclick="delNode('${node.id}', event)">✕</span>` : '';
+        const del = node.type !== 'start' ? `<span class="node-del" onclick="delNode('${node.id}', event)" style="cursor:pointer; color:#94a3b8; padding:2px 4px;">✕</span>` : '';
         const outputs = getOutputsForNode(node);
 
         const outputsHtml = outputs.map((label, idx) => {
@@ -247,12 +486,12 @@ function renderCanvas() {
         el.innerHTML = `
             ${cfg.hasIn ? `<div class="port in" title="Вход"></div>` : ''}
             <div class="node-header">
-                <span>${escapeHtml(node.title)}</span>
+                <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(node.title)}</span>
                 <span class="node-badge">${cfg.label.split(' ')[0]}</span>
                 ${del}
             </div>
             <div class="node-body">
-                <div style="white-space: pre-wrap; font-size: 12px; opacity: 0.9;">${escapeHtml(getNodePreviewText(node))}</div>
+                <div style="white-space: pre-wrap; font-size: 12px; color: #475569; margin-bottom: 6px;">${escapeHtml(getNodePreviewText(node))}</div>
                 <div class="node-btns">${outputsHtml}</div>
             </div>
         `;
@@ -320,7 +559,7 @@ function drawLines() {
         const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
         const dx = Math.max(45, Math.abs(x2 - x1) * 0.5);
         path.setAttribute('d', `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`);
-        path.setAttribute('stroke', 'var(--primary, #3b82f6)');
+        path.setAttribute('stroke', '#6366f1');
         path.setAttribute('stroke-width', '3');
         path.setAttribute('fill', 'none');
         path.style.cursor = 'pointer';
@@ -427,32 +666,6 @@ function updateNode() {
     node.urlButton = document.getElementById('edit-urlbtn').value.trim();
 
     renderCanvas();
-}
-
-function addNode(type = 'message') {
-    const cfg = BLOCK_TYPES[type] || BLOCK_TYPES.message;
-    const canvasEl = document.getElementById('canvas');
-    const id = 'node_' + Date.now();
-    nodes.push({
-        id,
-        type,
-        title: cfg.defaultTitle,
-        text: cfg.text,
-        buttons: [],
-        varName: cfg.varName || '',
-        varOp: cfg.varOp || 'set',
-        condOp: cfg.condOp || 'eq',
-        condValue: cfg.condValue || '',
-        starsAmount: cfg.starsAmount || 50,
-        actionType: cfg.actionType || 'notify_owner',
-        urlButton: '',
-        x: (canvasEl?.scrollLeft || 0) + 60,
-        y: (canvasEl?.scrollTop || 0) + 80
-    });
-    selectedId = id;
-    renderCanvas();
-    renderInspector();
-    if (window.innerWidth <= 768) document.getElementById('inspector').classList.add('active');
 }
 
 function delNode(id, e) {
