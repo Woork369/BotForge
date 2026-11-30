@@ -1,4 +1,4 @@
-const API_BASE = 'https://workers.dev';
+const API_BASE = WORKER_URL;
 
 const Session = {
   get token() { return localStorage.getItem('bf_session') || null; },

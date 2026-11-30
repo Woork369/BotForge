@@ -1,6 +1,5 @@
 const WORKER_URL = 'https://jolly-butterfly-2e4a.wooork369.workers.dev';
 
-// Тема
 const initTheme = () => {
     const saved = localStorage.getItem('bf_theme') || 'dark';
     document.documentElement.setAttribute('data-theme', saved);
