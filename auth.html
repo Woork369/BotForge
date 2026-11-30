@@ -1,206 +1,181 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Вход — BotForge</title>
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#06080F">
+  <title>Вход — BotForge</title>
+  <link rel="stylesheet" href="style.css?v=2">
 </head>
 <body class="auth-body">
-    <div class="auth-bg">
-        <div class="auth-orb orb-1"></div>
-        <div class="auth-orb orb-2"></div>
-        <div class="auth-orb orb-3"></div>
-        <div class="auth-grid"></div>
-    </div>
+  <div class="auth-bg">
+    <div class="auth-orb orb-1"></div>
+    <div class="auth-orb orb-2"></div>
+    <div class="auth-orb orb-3"></div>
+    <div class="auth-grid"></div>
+  </div>
 
-    <div class="auth-container">
-        <div class="auth-card">
-            <div class="auth-logo-premium">
-                <div class="logo-icon-premium">⚡</div>
-                <div class="logo-text-premium">BotForge</div>
-            </div>
+  <div class="auth-container">
+    <div class="auth-card">
+      <div class="auth-logo-premium">
+        <div class="logo-icon-premium">⚡</div>
+        <span class="logo-text-premium">BotForge</span>
+      </div>
 
-            <!-- ШАГ 1: Начальный экран -->
-            <div id="step-start" class="auth-step active">
-                <h1 class="auth-title-premium">Добро пожаловать</h1>
-                <p class="auth-subtitle-premium">Войдите в аккаунт, чтобы управлять ботами</p>
-
-                <button id="btn-tg-login" class="btn-premium" onclick="startTelegramAuth()">
-                    Войти через Telegram
-                </button>
-
-                <div class="auth-hint">Безопасно · Без пароля · Через официального бота</div>
-
-                <div class="auth-badges">
-                    <span class="badge">🔒 Защищено</span>
-                    <span class="badge">⚡ Мгновенно</span>
-                    <span class="badge">✨ Бесплатно</span>
-                </div>
-            </div>
-
-            <!-- ШАГ 2: Ожидание подтверждения -->
-            <div id="step-waiting" class="auth-step">
-                <div class="spinner-premium"></div>
-                <h2 class="auth-state-title">Ожидаем подтверждение</h2>
-                <p class="auth-state-text">
-                    Откройте Telegram и нажмите <b>«✅ Да, войти»</b> в боте
-                </p>
-
-                <div class="auth-waiting-actions">
-                    <a id="tg-open-btn" href="#" target="_blank" rel="noopener" class="btn-secondary-premium" onclick="handleOpenTgClick(event)">
-                        Открыть Telegram
-                    </a>
-                    <button id="btn-check-now" class="btn-link-premium" onclick="checkAuthStatus(true)">
-                        Проверить ещё раз
-                    </button>
-                </div>
-
-                <div class="auth-timer">Ожидание: <span id="wait-seconds">0</span> сек</div>
-            </div>
-
-            <!-- ШАГ 3: Успех -->
-            <div id="step-success" class="auth-step">
-                <div class="success-icon-premium">✓</div>
-                <h2 class="auth-state-title">Вход выполнен</h2>
-                <p class="auth-state-text">Перенаправляем на главную...</p>
-            </div>
-
-            <!-- ШАГ 4: Отмена / Ошибка -->
-            <div id="step-error" class="auth-step">
-                <div class="error-icon-premium">✕</div>
-                <h2 class="auth-state-title">Вход отменён</h2>
-                <p id="error-text" class="auth-state-text">Попробуйте снова</p>
-                <button class="btn-premium" onclick="resetAuth()">Попробовать снова</button>
-            </div>
-
-            <div class="auth-footer">
-                <a href="javascript:void(0)" onclick="toggleTheme()">🌓 Сменить тему</a>
-            </div>
+      <div id="step-login" class="auth-step active">
+        <h1 class="auth-title-premium">Добро пожаловать</h1>
+        <p class="auth-subtitle-premium">Войдите в аккаунт, чтобы управлять ботами</p>
+        <button class="btn-premium" onclick="startLogin()" id="start-btn">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg>
+          Войти через Telegram
+        </button>
+        <p class="auth-hint">Безопасно · Без пароля · Через официального бота</p>
+        <div class="auth-badges">
+          <div class="badge">🔒 Защищено</div>
+          <div class="badge">⚡ Мгновенно</div>
+          <div class="badge">✨ Бесплатно</div>
         </div>
+      </div>
+
+      <div id="step-waiting" class="auth-step">
+        <div class="spinner-premium"></div>
+        <h2 class="auth-state-title">Ожидаем подтверждение</h2>
+        <p class="auth-state-text">Откройте Telegram и нажмите <b>«✅ Да, войти»</b> в боте</p>
+        <div class="auth-waiting-actions">
+          <a id="open-link" href="#" target="_blank" class="btn-secondary-premium">Открыть Telegram</a>
+          <button class="btn-link-premium" onclick="checkNow()">Проверить ещё раз</button>
+        </div>
+        <p class="auth-timer" id="timer-text">Ожидание: 0 сек</p>
+      </div>
+
+      <div id="step-success" class="auth-step">
+        <div class="success-icon-premium">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+        </div>
+        <h2 class="auth-state-title">Вход выполнен</h2>
+        <p class="auth-state-text">Перенаправляем на главную...</p>
+      </div>
+
+      <div id="step-error" class="auth-step">
+        <div class="error-icon-premium">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </div>
+        <h2 class="auth-state-title" id="error-title">Вход отменён</h2>
+        <p class="auth-state-text" id="error-text">Попробуйте снова</p>
+        <button class="btn-premium" onclick="retryLogin()" style="margin-top: 8px;">Попробовать снова</button>
+      </div>
+
+      <div class="auth-footer">
+        <a href="#" onclick="toggleTheme(); return false;">🌓 Сменить тему</a>
+      </div>
     </div>
+  </div>
 
-    <script src="common.js"></script>
-    <script src="api.js"></script>
-    <script src="auth.js"></script>
-    <script>
-        let authCode = null;
-        let pollTimer = null;
-        let secTimer = null;
-        let seconds = 0;
+  <div id="toast-container"></div>
+  <script src="app.js"></script>
+  <script src="auth.js"></script>
+  <script src="api.js"></script>
+  <script>
+    let currentCode = null;
+    let pollTimer = null;
+    let timerInterval = null;
+    let attemptCount = 0;
+    const POLL_INTERVAL = 2000;
+    const MAX_ATTEMPTS = 180;
 
-        if (Session.token && getCurrentUser()) {
-            location.href = 'index.html';
+    (async function checkExisting() {
+      if (!Session.token) return;
+      try {
+        const me = await api('/api/me');
+        if (me.ok) { saveUser(me.user); location.href = 'index.html'; }
+      } catch {}
+    })();
+
+    function setStep(name, title, text) {
+      document.querySelectorAll('.auth-step').forEach(s => s.classList.remove('active'));
+      const el = document.getElementById('step-' + name);
+      if (!el) return;
+      el.classList.add('active');
+      if (name === 'error') {
+        if (title) document.getElementById('error-title').innerText = title;
+        if (text) document.getElementById('error-text').innerText = text;
+      }
+    }
+
+    async function startLogin() {
+      setStep('waiting');
+      attemptCount = 0;
+      try {
+        const r = await fetch(`${WORKER_URL}/api/auth/start`, { method: 'POST' }).then(x => x.json());
+        if (!r.ok) throw new Error(r.error || 'Сервер не отвечает');
+        currentCode = r.code;
+        document.getElementById('open-link').href = r.deep_link;
+        const win = window.open(r.deep_link, '_blank');
+        if (!win || win.closed) toast('Откройте Telegram по кнопке ниже', 'info');
+        startPolling();
+        startTimer();
+      } catch (e) { setStep('error', 'Ошибка подключения', e.message); }
+    }
+
+    function startTimer() {
+      let sec = 0;
+      const el = document.getElementById('timer-text');
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => { sec++; if (el) el.innerText = `Ожидание: ${sec} сек`; }, 1000);
+    }
+
+    function startPolling() {
+      clearInterval(pollTimer);
+      pollTimer = setInterval(async () => {
+        attemptCount++;
+        if (attemptCount > MAX_ATTEMPTS) {
+          stopAll();
+          setStep('error', 'Время истекло', 'Ссылка устарела. Попробуйте войти заново.');
+          return;
         }
+        await checkStatus();
+      }, POLL_INTERVAL);
+    }
 
-        function showStep(stepId) {
-            document.querySelectorAll('.auth-step').forEach(el => el.classList.remove('active'));
-            document.getElementById(stepId).classList.add('active');
+    async function checkStatus() {
+      if (!currentCode) return;
+      try {
+        const res = await fetch(`${WORKER_URL}/api/auth/poll?code=${currentCode}`);
+        const p = await res.json();
+        if (p.ok && p.status === 'confirmed' && p.token) {
+          stopAll();
+          Session.token = p.token;
+          saveUser({ ...p.user, method: 'telegram' });
+          setStep('success');
+          setTimeout(() => { location.href = 'index.html'; }, 800);
+          return;
         }
-
-        function handleOpenTgClick(e) {
-            const href = e.currentTarget.getAttribute('href');
-            if (!href || href === '#') {
-                e.preventDefault();
-                toast('Ссылка ещё формируется, подождите...', 'error');
-            }
+        if (!p.ok && p.error === 'cancelled') {
+          stopAll();
+          setStep('error', 'Вход отменён', 'Вы нажали «Отмена» в боте. Попробуйте снова.');
+          return;
         }
-
-        async function startTelegramAuth() {
-            const btn = document.getElementById('btn-tg-login');
-            const defaultText = 'Войти через Telegram';
-
-            btn.disabled = true;
-            btn.innerHTML = `<span class="btn-spinner"></span> Подключаем Telegram...`;
-
-            try {
-                // ВАЖНО: проверьте путь вашего API (например, /api/auth/start или /api/auth/telegram)
-                const res = await api('/api/auth/start', { method: 'POST' });
-
-                const botUrl = res.url || res.link || res.bot_url || res.tg_url;
-                authCode = res.code || res.token || res.auth_id || res.session;
-
-                if (!res.ok && !botUrl) {
-                    throw new Error(res.error || 'Не удалось получить ссылку для входа');
-                }
-
-                const openBtn = document.getElementById('tg-open-btn');
-                openBtn.href = botUrl;
-
-                showStep('step-waiting');
-                startPolling();
-
-                // Пробуем сразу открыть Telegram в новой вкладке
-                window.open(botUrl, '_blank', 'noopener');
-            } catch (err) {
-                toast(err.message || 'Ошибка соединения с сервером', 'error');
-                btn.disabled = false;
-                btn.innerHTML = defaultText;
-            }
+        if (!p.ok && p.error === 'expired') {
+          stopAll();
+          setStep('error', 'Ссылка истекла', 'Попробуйте войти заново.');
+          return;
         }
+      } catch (e) { console.warn('poll error:', e); }
+    }
 
-        function startPolling() {
-            stopPolling();
-            seconds = 0;
-            document.getElementById('wait-seconds').innerText = '0';
+    function checkNow() { attemptCount = 0; checkStatus(); toast('Проверяем...', 'info'); }
 
-            secTimer = setInterval(() => {
-                seconds++;
-                document.getElementById('wait-seconds').innerText = seconds;
-            }, 1000);
+    function stopAll() {
+      clearInterval(pollTimer); pollTimer = null;
+      clearInterval(timerInterval); timerInterval = null;
+    }
 
-            pollTimer = setInterval(() => checkAuthStatus(false), 2500);
-        }
-
-        function stopPolling() {
-            clearInterval(pollTimer);
-            clearInterval(secTimer);
-        }
-
-        async function checkAuthStatus(manual = false) {
-            if (!authCode) return;
-            const checkBtn = document.getElementById('btn-check-now');
-            if (manual) {
-                checkBtn.disabled = true;
-                checkBtn.innerHTML = `<span class="btn-spinner" style="width:12px;height:12px;border-width:2px;border-top-color:var(--primary)"></span> Проверяем...`;
-            }
-
-            try {
-                // ВАЖНО: проверьте путь проверки статуса (например, /api/auth/check или /api/auth/poll)
-                const res = await api(`/api/auth/check?code=${encodeURIComponent(authCode)}`);
-
-                if (res.status === 'confirmed' || res.token) {
-                    stopPolling();
-                    Session.token = res.token;
-                    if (res.user) saveUser(res.user);
-                    showStep('step-success');
-                    setTimeout(() => location.href = 'index.html', 1000);
-                } else if (res.status === 'cancelled' || res.status === 'expired') {
-                    stopPolling();
-                    document.getElementById('error-text').innerText = res.status === 'expired' ? 'Время ожидания истекло' : 'Вы отменили вход в боте';
-                    showStep('step-error');
-                } else if (manual) {
-                    toast('Пока не подтверждено. Нажмите «Да, войти» в Telegram');
-                }
-            } catch (e) {
-                if (manual) toast('Ошибка проверки статуса', 'error');
-            } finally {
-                if (manual) {
-                    checkBtn.disabled = false;
-                    checkBtn.innerText = 'Проверить ещё раз';
-                }
-            }
-        }
-
-        function resetAuth() {
-            stopPolling();
-            authCode = null;
-            const btn = document.getElementById('btn-tg-login');
-            btn.disabled = false;
-            btn.innerHTML = 'Войти через Telegram';
-            document.getElementById('tg-open-btn').href = '#';
-            showStep('step-start');
-        }
-    </script>
+    function retryLogin() {
+      stopAll();
+      currentCode = null;
+      attemptCount = 0;
+      setStep('login');
+    }
+  </script>
 </body>
 </html>
