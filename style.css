@@ -937,4 +937,20 @@ body {
     .nav-btn { font-size: 9px; padding: 6px 2px; }
     .auth-card { padding: 24px 16px 20px; }
     .auth-title-premium { font-size: 20px; }
+/* =================== СПИННЕР НА КНОПКЕ =================== */
+.btn-spinner {
+    width: 18px;
+    height: 18px;
+    border: 2.5px solid rgba(255, 255, 255, 0.3);
+    border-top-color: #ffffff;
+    border-radius: 50%;
+    animation: spin 0.75s linear infinite;
+    display: inline-block;
+    flex-shrink: 0;
 }
+
+.btn-secondary-premium .btn-spinner {
+    border-color: var(--border-bright);
+    border-top-color: var(--primary);
+}
+
