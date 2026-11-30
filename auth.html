@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Вход — BotForge</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="auth-body">
+  <div class="auth-container">
+    <div class="auth-card">
+      <div class="logo auth-logo"><div class="logo-icon">⚡</div>BotForge</div>
+      <h1>Вход в BotForge</h1>
+      <p class="auth-subtitle">Через официального бота — безопасно и без пароля</p>
+
+      <div class="auth-method-main" id="login-block">
+        <h3>Шаг 1 — открой бота</h3>
+        <p>В нём нажми <b>Start</b> — это подтвердит вход</p>
+        <button class="btn btn-primary" style="width: 100%;" id="start-btn" onclick="startLogin()">
+          🔐 Войти через Telegram
+        </button>
+      </div>
+
+      <div id="waiting-block" style="display: none; text-align: center; padding: 24px;">
+        <div style="font-size: 40px; margin-bottom: 12px;">⏳</div>
+        <h3 style="margin-bottom: 8px;">Ожидаем подтверждение…</h3>
+        <p style="color: var(--text-muted); font-size: 13px;">
+          Открой Telegram, нажми <b>Start</b> в боте.<br>
+          Окно закроется автоматически.
+        </p>
+        <a id="open-link" href="#" target="_blank" class="btn" style="margin-top: 16px; background: var(--surface-hover); color: var(--text);">
+          Открыть Telegram вручную
+        </a>
+      </div>
+
+      <div style="margin-top: 24px; text-align: center; font-size: 12px; color: var(--text-muted);">
+        <a href="#" onclick="toggleTheme(); return false;" style="color: var(--primary);">🌓 Сменить тему</a>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container"></div>
+  <script src="app.js"></script>
+  <script src="auth.js"></script>
+  <script src="api.js"></script>
+  <script>
+    (async function () {
+      if (!Session.token) return;
+      try {
+        const me = await api('/api/me');
+        if (me.ok) { saveUser(me.user); location.href = 'index.html'; }
+      } catch {}
+    })();
+
+    let pollTimer = null;
+
+    async function startLogin() {
+      const btn = document.getElementById('start-btn');
+      btn.disabled = true; btn.innerText = 'Готовим ссылку…';
+      try {
+        const r = await fetch(`${WORKER_URL}/api/auth/start`, { method: 'POST' }).then(x => x.json());
+        if (!r.ok) throw new Error(r.error || 'Ошибка');
+
+        document.getElementById('login-block').style.display = 'none';
+        document.getElementById('waiting-block').style.display = 'block';
+        document.getElementById('open-link').href = r.deep_link;
+        window.open(r.deep_link, '_blank');
+
+        let attempts = 0;
+        pollTimer = setInterval(async () => {
+          attempts++;
+          if (attempts > 150) {
+            clearInterval(pollTimer);
+            toast('Время ожидания истекло. Попробуйте снова.', 'error');
+            location.reload();
+          }
+          try {
+            const p = await fetch(`${WORKER_URL}/api/auth/poll?code=${r.code}`).then(x => x.json());
+            if (p.ok && p.status === 'confirmed') {
+              clearInterval(pollTimer);
+              Session.token = p.token;
+              saveUser({ ...p.user, method: 'telegram' });
+              location.href = 'index.html';
+            }
+          } catch (e) {}
+        }, 2000);
+      } catch (e) {
+        toast('Ошибка: ' + e.message, 'error');
+        btn.disabled = false; btn.innerText = '🔐 Войти через Telegram';
+      }
+    }
+  </script>
+</body>
+</html>
