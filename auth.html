@@ -1,92 +1,213 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Вход — BotForge</title>
-  <link rel="stylesheet" href="style.css">
+
+  <script>
+    const WORKER_URL = 'https://jolly-butterfly-2e4a.wooork369.workers.dev';
+  </script>
+
+  <style>
+    :root {
+      --bg: #0f1117;
+      --card: #181b24;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --border: #2a2f3d;
+    }
+    body.light {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      transition: background 0.2s, color 0.2s;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 36px 32px;
+      width: 100%;
+      max-width: 400px;
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+    }
+    .logo { font-size: 22px; font-weight: 700; margin-bottom: 16px; }
+    h1 { font-size: 24px; margin-bottom: 8px; }
+    .subtitle { color: var(--muted); font-size: 14px; margin-bottom: 28px; }
+    h3 { font-size: 18px; margin-bottom: 8px; }
+    p { color: var(--muted); font-size: 14px; line-height: 1.5; margin-bottom: 20px; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 14px 20px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.2s;
+    }
+    .btn:hover { background: var(--accent-hover); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-secondary {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+      margin-top: 10px;
+    }
+    .btn-secondary:hover { background: rgba(148, 163, 184, 0.1); }
+    .spinner {
+      font-size: 36px;
+      margin-bottom: 12px;
+      display: inline-block;
+      animation: pulse 1.5s infinite;
+    }
+    @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.15); } }
+    .theme-btn {
+      margin-top: 24px;
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .theme-btn:hover { color: var(--text); }
+    .hidden { display: none; }
+    .error-msg { color: #ef4444; font-size: 13px; margin-top: 12px; }
+  </style>
 </head>
-<body class="auth-body">
-  <div class="auth-container">
-    <div class="auth-card">
-      <div class="logo auth-logo"><div class="logo-icon">⚡</div>BotForge</div>
-      <h1>Вход в BotForge</h1>
-      <p class="auth-subtitle">Через официального бота — безопасно и без пароля</p>
+<body>
 
-      <div class="auth-method-main" id="login-block">
-        <h3>Шаг 1 — открой бота</h3>
-        <p>В нём нажми <b>Start</b> — это подтвердит вход</p>
-        <button class="btn btn-primary" style="width: 100%;" id="start-btn" onclick="startLogin()">
-          🔐 Войти через Telegram
-        </button>
-      </div>
+  <div class="card">
+    <div class="logo">⚡ BotForge</div>
+    <h1>Вход в BotForge</h1>
+    <div class="subtitle">Через официального бота — безопасно и без пароля</div>
 
-      <div id="waiting-block" style="display: none; text-align: center; padding: 24px;">
-        <div style="font-size: 40px; margin-bottom: 12px;">⏳</div>
-        <h3 style="margin-bottom: 8px;">Ожидаем подтверждение…</h3>
-        <p style="color: var(--text-muted); font-size: 13px;">
-          Открой Telegram, нажми <b>Start</b> в боте.<br>
-          Окно закроется автоматически.
-        </p>
-        <a id="open-link" href="#" target="_blank" class="btn" style="margin-top: 16px; background: var(--surface-hover); color: var(--text);">
-          Открыть Telegram вручную
-        </a>
-      </div>
-
-      <div style="margin-top: 24px; text-align: center; font-size: 12px; color: var(--text-muted);">
-        <a href="#" onclick="toggleTheme(); return false;" style="color: var(--primary);">🌓 Сменить тему</a>
-      </div>
+    <div id="step-1">
+      <h3>Шаг 1 — открой бота</h3>
+      <p>В нём нажми <b>Start</b> — это подтвердит вход</p>
+      <button id="login-btn" class="btn" onclick="startLogin()">🔐 Войти через Telegram</button>
     </div>
+
+    <div id="step-2" class="hidden">
+      <div class="spinner">⏳</div>
+      <h3>Ожидаем подтверждение…</h3>
+      <p>Открой Telegram, нажми <b>Start</b> в боте.<br>Страница обновится автоматически.</p>
+      <a id="manual-link" href="#" target="_blank" class="btn btn-secondary">Открыть Telegram вручную</a>
+      <button class="btn btn-secondary" onclick="resetLogin()">Отмена</button>
+    </div>
+
+    <div id="error-box" class="error-msg hidden"></div>
+
+    <button class="theme-btn" onclick="document.body.classList.toggle('light')">🌓 Сменить тему</button>
   </div>
 
-  <div id="toast-container"></div>
-  <script src="app.js"></script>
-  <script src="auth.js"></script>
-  <script src="api.js"></script>
   <script>
-    (async function () {
-      if (!Session.token) return;
-      try {
-        const me = await api('/api/me');
-        if (me.ok) { saveUser(me.user); location.href = 'index.html'; }
-      } catch {}
-    })();
+    const AUTH_KEY = 'bf_user';
 
-    let pollTimer = null;
+    const Session = {
+      get token() { return localStorage.getItem('bf_session') || null; },
+      set token(v) { v ? localStorage.setItem('bf_session', v) : localStorage.removeItem('bf_session'); },
+    };
+
+    function saveUser(user) {
+      localStorage.setItem(AUTH_KEY, JSON.stringify(user));
+    }
+
+    if (Session.token && localStorage.getItem(AUTH_KEY)) {
+      location.href = 'index.html';
+    }
+
+    let pollInterval = null;
+
+    function showError(msg) {
+      const box = document.getElementById('error-box');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+    }
+
+    function resetLogin() {
+      clearInterval(pollInterval);
+      document.getElementById('step-2').classList.add('hidden');
+      document.getElementById('step-1').classList.remove('hidden');
+      document.getElementById('login-btn').disabled = false;
+      document.getElementById('error-box').classList.add('hidden');
+    }
 
     async function startLogin() {
-      const btn = document.getElementById('start-btn');
-      btn.disabled = true; btn.innerText = 'Готовим ссылку…';
+      const btn = document.getElementById('login-btn');
+      const errBox = document.getElementById('error-box');
+      btn.disabled = true;
+      errBox.classList.add('hidden');
+
       try {
-        const r = await fetch(`${WORKER_URL}/api/auth/start`, { method: 'POST' }).then(x => x.json());
-        if (!r.ok) throw new Error(r.error || 'Ошибка');
+        const res = await fetch(`${WORKER_URL}/api/auth/start`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' }
+        });
+        const data = await res.json();
 
-        document.getElementById('login-block').style.display = 'none';
-        document.getElementById('waiting-block').style.display = 'block';
-        document.getElementById('open-link').href = r.deep_link;
-        window.open(r.deep_link, '_blank');
+        if (!data.ok) {
+          throw new Error(data.error || 'Не удалось создать сессию входа');
+        }
 
-        let attempts = 0;
-        pollTimer = setInterval(async () => {
-          attempts++;
-          if (attempts > 150) {
-            clearInterval(pollTimer);
-            toast('Время ожидания истекло. Попробуйте снова.', 'error');
-            location.reload();
-          }
-          try {
-            const p = await fetch(`${WORKER_URL}/api/auth/poll?code=${r.code}`).then(x => x.json());
-            if (p.ok && p.status === 'confirmed') {
-              clearInterval(pollTimer);
-              Session.token = p.token;
-              saveUser({ ...p.user, method: 'telegram' });
-              location.href = 'index.html';
-            }
-          } catch (e) {}
-        }, 2000);
+        document.getElementById('step-1').classList.add('hidden');
+        document.getElementById('step-2').classList.remove('hidden');
+        document.getElementById('manual-link').href = data.deep_link;
+
+        window.open(data.deep_link, '_blank');
+
+        clearInterval(pollInterval);
+        pollInterval = setInterval(() => checkStatus(data.code), 2000);
+
       } catch (e) {
-        toast('Ошибка: ' + e.message, 'error');
-        btn.disabled = false; btn.innerText = '🔐 Войти через Telegram';
+        btn.disabled = false;
+        showError('Ошибка соединения: ' + e.message);
+      }
+    }
+
+    async function checkStatus(code) {
+      try {
+        const res = await fetch(`${WORKER_URL}/api/auth/poll?code=${encodeURIComponent(code)}`);
+        const data = await res.json();
+
+        if (res.status === 404 || data.error === 'expired') {
+          clearInterval(pollInterval);
+          resetLogin();
+          showError('Время ожидания истекло. Попробуйте войти снова.');
+          return;
+        }
+
+        if (data.ok && data.status === 'confirmed') {
+          clearInterval(pollInterval);
+          Session.token = data.token;
+          saveUser(data.user);
+          location.href = 'index.html';
+        }
+      } catch (e) {
+        console.error('Ошибка опроса:', e);
       }
     }
   </script>
